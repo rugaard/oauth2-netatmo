@@ -13,6 +13,8 @@ use Psr\Http\Message\ResponseInterface;
  */
 class Netatmo extends AbstractProvider
 {
+	protected array $scope = [];
+
     /**
      * Returns the base URL for authorizing a client.
      *
@@ -35,7 +37,8 @@ class Netatmo extends AbstractProvider
 
         // If the "read_thermostat" scope is not found in the scope list,
         // we need to append it, since it's required to retrieve user details.
-        if (strpos($parameters['scope'], 'read_thermostat') === false) {
+		$parameters['scope'] .= ' ' . implode(' ', $this->scope);
+		if (strpos($parameters['scope'], 'read_thermostat') === false) {
             $parameters['scope'] .= ' read_thermostat';
         }
 

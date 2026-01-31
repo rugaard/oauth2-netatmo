@@ -8,6 +8,7 @@ use League\OAuth2\Client\Tool\QueryBuilderTrait;
 use Mockery;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\StreamInterface;
 use Rugaard\OAuth2\Client\Netatmo\Provider\Netatmo;
 use Rugaard\OAuth2\Client\Netatmo\Provider\NetatmoResourceOwner;
 
@@ -32,7 +33,7 @@ class NetatmoTest extends TestCase
      *
      * @return void
      */
-    protected function setUp()
+    protected function setUp(): void
     {
         $this->provider = new Netatmo([
             'clientId' => 'mock_client_id',
@@ -106,7 +107,7 @@ class NetatmoTest extends TestCase
         ]);
 
         // Run assertion(s).
-        $this->assertContains($encodedScope, $url);
+        $this->assertStringContainsString($encodedScope, $url);
     }
 
     /**
@@ -135,11 +136,14 @@ class NetatmoTest extends TestCase
      */
     public function testGetAccessToken()
     {
-        // Mock response for mocked HTTP client.
+		$tokenStream = Mockery::mock(StreamInterface::class);
+		$tokenStream->shouldReceive('__toString')->andReturn('{"scope":["mock_scope"],"access_token":"mock_access_token","refresh_token":"mock_refresh_token","expires_in":10800}');
+
+		// Mock response for mocked HTTP client.
         $response = Mockery::mock(ResponseInterface::class);
         $response->shouldReceive('getStatusCode')->andReturn(200);
         $response->shouldReceive('getHeader')->andReturn(['content-type' => 'json']);
-        $response->shouldReceive('getBody')->andReturn('{"scope":["mock_scope"],"access_token":"mock_access_token","refresh_token":"mock_refresh_token","expires_in":10800}');
+        $response->shouldReceive('getBody')->andReturn($tokenStream);
 
         // Mock HTTP client.
         $client = Mockery::mock(ClientInterface::class);
@@ -167,11 +171,14 @@ class NetatmoTest extends TestCase
      */
     public function testGetResourceOwnerDetailsUrl()
     {
-        // Mock token response for mocked HTTP client.
+		$tokenStream = Mockery::mock(StreamInterface::class);
+		$tokenStream->shouldReceive('__toString')->andReturn('{"scope":["mock_scope"],"access_token":"mock_access_token","refresh_token":"mock_refresh_token","expires_in":10800}');
+
+		// Mock token response for mocked HTTP client.
         $response = Mockery::mock(ResponseInterface::class);
         $response->shouldReceive('getStatusCode')->andReturn(200);
         $response->shouldReceive('getHeader')->andReturn(['content-type' => 'json']);
-        $response->shouldReceive('getBody')->andReturn('{"scope":["mock_scope"],"access_token":"mock_access_token","refresh_token":"mock_refresh_token","expires_in":10800}');
+        $response->shouldReceive('getBody')->andReturn($tokenStream);
 
         // Mock HTTP client.
         $client = Mockery::mock(ClientInterface::class);
@@ -205,16 +212,22 @@ class NetatmoTest extends TestCase
     public function testCreateResourceOwner()
     {
         // Mock token response for mocked HTTP client.
+        $tokenStream = Mockery::mock(StreamInterface::class);
+        $tokenStream->shouldReceive('__toString')->andReturn('{"scope":["mock_scope"],"access_token":"mock_access_token","refresh_token":"mock_refresh_token","expires_in":10800}');
+
         $tokenResponse = Mockery::mock(ResponseInterface::class);
         $tokenResponse->shouldReceive('getStatusCode')->andReturn(200);
         $tokenResponse->shouldReceive('getHeader')->andReturn(['content-type' => 'json']);
-        $tokenResponse->shouldReceive('getBody')->andReturn('{"scope":["mock_scope"],"access_token":"mock_access_token","refresh_token":"mock_refresh_token","expires_in":10800}');
+        $tokenResponse->shouldReceive('getBody')->andReturn($tokenStream);
 
         // Mock user response for mocked HTTP client.
+        $userStream = Mockery::mock(StreamInterface::class);
+        $userStream->shouldReceive('__toString')->andReturn('{"body":{"homes":[],"user":{"email":"mocked_email@example.com","language":"en-US","locale":"en-DK","feel_like_algorithm":0,"unit_pressure":0,"unit_system":0,"unit_wind":1,"id":"mocked_access_token"}}}');
+
         $userResponse = Mockery::mock(ResponseInterface::class);
         $userResponse->shouldReceive('getStatusCode')->andReturn(200);
         $userResponse->shouldReceive('getHeader')->andReturn(['content-type' => 'json']);
-        $userResponse->shouldReceive('getBody')->andReturn('{"body":{"homes":[],"user":{"email":"mocked_email@example.com","language":"en-US","locale":"en-DK","feel_like_algorithm":0,"unit_pressure":0,"unit_system":0,"unit_wind":1,"id":"mocked_access_token"}}}');
+        $userResponse->shouldReceive('getBody')->andReturn($userStream);
 
         // Mock HTTP client.
         $client = Mockery::mock(ClientInterface::class);
@@ -242,12 +255,14 @@ class NetatmoTest extends TestCase
      */
     public function testExceptionThrownWhenRequestReturnsError()
     {
+		$tokenStream = Mockery::mock(StreamInterface::class);
+		$tokenStream->shouldReceive('__toString')->andReturn('{"error":{"code":2,"message":"Invalid access token"}}');
         // Mock token response for mocked HTTP client.
         $response = Mockery::mock(ResponseInterface::class);
         $response->shouldReceive('getStatusCode')->andReturn(401);
         $response->shouldReceive('getReasonPhrase')->andReturn('Unauthorized');
         $response->shouldReceive('getHeader')->andReturn(['content-type' => 'json']);
-        $response->shouldReceive('getBody')->andReturn('{"error":{"code":2,"message":"Invalid access token"}}');
+        $response->shouldReceive('getBody')->andReturn($tokenStream);
 
         // Mock HTTP client.
         $client = Mockery::mock(ClientInterface::class);
@@ -267,7 +282,7 @@ class NetatmoTest extends TestCase
      *
      * @return void
      */
-    public function tearDown()
+    public function tearDown(): void
     {
         Mockery::close();
         parent::tearDown();
